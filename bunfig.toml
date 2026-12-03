@@ -1,0 +1,3 @@
+[install]
+# Flat node_modules: the --hot dev server fails to resolve transitive deps through the isolated linker's symlinks.
+linker = "hoisted"

@@ -636,59 +636,61 @@ export function CredentialsWalletDesigner({ defaultValue, onChange, schemas, onC
 
                 {draft.style === 'card' && (
                   <DzSection label="Artwork" hint="The card's background" collapsible defaultOpen>
-                    <div className="dz-thumbs">
-                      {ARTWORK_CATALOG.map((artwork) => (
-                        <ArtworkThumb
-                          key={artwork.id}
-                          kind={artwork.id}
-                          accent={draft.accent}
-                          label={artwork.label}
-                          active={draft.artwork === artwork.id}
-                          options={
-                            isLiveArtwork(artwork.id)
-                              ? {
-                                  ...liveArtworkDefaultOptions(artwork.id),
-                                  ...(draft.artwork === artwork.id ? draft.artworkOptions : {}),
-                                }
-                              : isPhotoArtwork(artwork.id)
+                    <div className="dz-thumbs-scroll">
+                      <div className="dz-thumbs dz-thumbs-4rows">
+                        {ARTWORK_CATALOG.map((artwork) => (
+                          <ArtworkThumb
+                            key={artwork.id}
+                            kind={artwork.id}
+                            accent={draft.accent}
+                            label={artwork.label}
+                            active={draft.artwork === artwork.id}
+                            options={
+                              isLiveArtwork(artwork.id)
                                 ? {
-                                    ...photoArtworkDefaultOptions(),
+                                    ...liveArtworkDefaultOptions(artwork.id),
                                     ...(draft.artwork === artwork.id ? draft.artworkOptions : {}),
                                   }
-                                : isStaticArtwork(artwork.id)
+                                : isPhotoArtwork(artwork.id)
                                   ? {
-                                      ...staticArtworkDefaultOptions(artwork.id),
+                                      ...photoArtworkDefaultOptions(),
                                       ...(draft.artwork === artwork.id ? draft.artworkOptions : {}),
                                     }
-                                  : undefined
-                          }
-                          onClick={() => {
-                            if (draft.artwork === artwork.id) return;
-                            if (isLiveArtwork(artwork.id)) {
-                              set({
-                                artwork: artwork.id,
-                                artworkOptions: liveArtworkDefaultOptions(artwork.id),
-                              });
-                              return;
+                                  : isStaticArtwork(artwork.id)
+                                    ? {
+                                        ...staticArtworkDefaultOptions(artwork.id),
+                                        ...(draft.artwork === artwork.id ? draft.artworkOptions : {}),
+                                      }
+                                    : undefined
                             }
-                            if (isPhotoArtwork(artwork.id)) {
-                              set({
-                                artwork: artwork.id,
-                                artworkOptions: photoArtworkDefaultOptions(),
-                              });
-                              return;
-                            }
-                            if (isStaticArtwork(artwork.id)) {
-                              set({
-                                artwork: artwork.id,
-                                artworkOptions: staticArtworkDefaultOptions(artwork.id),
-                              });
-                              return;
-                            }
-                            set({ artwork: artwork.id, artworkOptions: {} });
-                          }}
-                        />
-                      ))}
+                            onClick={() => {
+                              if (draft.artwork === artwork.id) return;
+                              if (isLiveArtwork(artwork.id)) {
+                                set({
+                                  artwork: artwork.id,
+                                  artworkOptions: liveArtworkDefaultOptions(artwork.id),
+                                });
+                                return;
+                              }
+                              if (isPhotoArtwork(artwork.id)) {
+                                set({
+                                  artwork: artwork.id,
+                                  artworkOptions: photoArtworkDefaultOptions(),
+                                });
+                                return;
+                              }
+                              if (isStaticArtwork(artwork.id)) {
+                                set({
+                                  artwork: artwork.id,
+                                  artworkOptions: staticArtworkDefaultOptions(artwork.id),
+                                });
+                                return;
+                              }
+                              set({ artwork: artwork.id, artworkOptions: {} });
+                            }}
+                          />
+                        ))}
+                      </div>
                     </div>
                     {isLiveArtwork(draft.artwork) && (
                       <ArtworkOptionsPanel
