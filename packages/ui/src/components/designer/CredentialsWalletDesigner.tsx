@@ -5,6 +5,7 @@ import type { BackOfCardCredentialData, CredentialDesign, CredentialField, Crede
 import { isLiveArtwork, isPhotoArtwork } from '../../types.js';
 import type { ComboboxOption } from '../ui/combobox.js';
 import { Combobox } from '../ui/combobox.js';
+import { encodeIssuedCredential } from '../../share/credential-link.js';
 import { cardPhotoOverlayDefaultOptions, hasCardPhotoImage } from '../card/artwork/card-photo-settings.js';
 import { ArtworkOptionsPanel } from '../card/artwork/live/ArtworkOptionsPanel.js';
 import { liveArtworkDefaultOptions } from '../card/artwork/live/live-artwork-defaults.js';
@@ -60,6 +61,11 @@ type Props = {
   readonly onCreateSchema?: () => void;
   /** Makes the bound schema id clickable. */
   readonly onOpenSchema?: (id: string) => void;
+  /**
+   * Shows "Issue" in the Test drawer: maps an encoded test credential (see `encodeIssuedCredential`) to a
+   * shareable URL that opens `IssuedCredentialView`.
+   */
+  readonly shareUrl?: (encoded: string) => string;
 };
 
 /**
@@ -86,7 +92,14 @@ function schemaOption(schema: Schema): ComboboxOption {
   return { value: schema.id, label: title, description: schema.schema.description };
 }
 
-export function CredentialsWalletDesigner({ defaultValue, onChange, schemas, onCreateSchema, onOpenSchema }: Props) {
+export function CredentialsWalletDesigner({
+  defaultValue,
+  onChange,
+  schemas,
+  onCreateSchema,
+  onOpenSchema,
+  shareUrl,
+}: Props) {
   const [initial] = useState(() => designToDesignerDraft(defaultValue));
   const shell = useFillWindowHeight();
   const [draft, setDraft] = useState<DesignerDraft>(initial);
@@ -922,6 +935,18 @@ export function CredentialsWalletDesigner({ defaultValue, onChange, schemas, onC
               back={testBackData}
               onBackChange={setTestBackData}
               onResetBack={() => setTestBackData(previewBackFromDraft(draft))}
+              onIssue={
+                shareUrl
+                  ? async () =>
+                      shareUrl(
+                        await encodeIssuedCredential({
+                          design: draftToDesign(draft),
+                          data: testIssuanceData,
+                          back: testBackData,
+                        }),
+                      )
+                  : undefined
+              }
             />
           </div>
         </div>

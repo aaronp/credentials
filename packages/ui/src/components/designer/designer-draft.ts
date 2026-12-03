@@ -191,6 +191,7 @@ export function draftToPreviewCredential(
     fields: draft.fields,
     schemaId: back.schemaId ?? draft.schemaId ?? undefined,
     data: testData && Object.keys(testData).length > 0 ? testData : undefined,
+    schema: (draft.existingDataSchema ?? undefined) as WalletCredentialCard['schema'],
   };
 }
 
@@ -378,4 +379,13 @@ export function designToPreviewCredential(design: CredentialDesign): WalletCrede
 /** A fresh design: card style, preset fields, no schema. */
 export function blankDesign(): CredentialDesign {
   return draftToDesign(blankDesignerDraft());
+}
+
+/** Card data for a credential issued from a share link (design + data + back). */
+export function issuedToCard(issued: {
+  readonly design: CredentialDesign;
+  readonly data: Readonly<Record<string, unknown>>;
+  readonly back: BackOfCardCredentialData;
+}): WalletCredentialCard {
+  return draftToPreviewCredential(designToDesignerDraft(issued.design), issued.data, issued.back);
 }

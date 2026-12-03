@@ -2,6 +2,7 @@ import type { LiveArtwork } from '../../../../types.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { resolveLiveArtworkSettings } from './live-artwork-defaults.js';
 import { liveArtworkShader } from './live-artwork-shaders.js';
+import { liveArtworkSnapshot } from './live-artwork-snapshot.js';
 import { ShaderSurface } from './shader-surface.js';
 
 type Props = {
@@ -25,9 +26,24 @@ function LiveArtworkFallback({ settings }: { readonly settings: ReturnType<typeo
   );
 }
 
+/** Still frame of the shader (shared WebGL surface); gradient until it's ready or without WebGL. */
 function ArtworkLiveThumb({ kind, options }: Omit<Props, 'variant'>) {
   const settings = useMemo(() => resolveLiveArtworkSettings(kind, options), [kind, options]);
-  return <LiveArtworkFallback settings={settings} />;
+  const [snapshot, setSnapshot] = useState<string | null>(null);
+  const optionsKey = JSON.stringify(options ?? {}); // options is a fresh object each render
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on optionsKey (value), not options (identity)
+  useEffect(() => {
+    let cancelled = false;
+    void liveArtworkSnapshot(kind, options).then((url) => !cancelled && setSnapshot(url));
+    return () => {
+      cancelled = true;
+    };
+  }, [kind, optionsKey]);
+  return snapshot ? (
+    <img className="cc-art cc-art-live-thumb" src={snapshot} alt="" aria-hidden="true" style={{ objectFit: 'cover' }} />
+  ) : (
+    <LiveArtworkFallback settings={settings} />
+  );
 }
 
 function ArtworkLiveCard({ kind, options }: Omit<Props, 'variant'>) {

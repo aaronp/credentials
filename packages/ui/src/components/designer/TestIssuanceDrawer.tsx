@@ -1,6 +1,7 @@
 import type { BackOfCardCredentialData } from '../../types.js';
 import { generateSchemaTestData } from '../../schema-form/generate-schema-test-data.js';
 import { SchemaForm } from '../../schema-form/SchemaForm.js';
+import { useState } from 'react';
 import { TestIssuanceBackForm } from './TestIssuanceBackForm.js';
 
 export type TestIssuancePanel = 'schema' | 'issuance';
@@ -25,6 +26,7 @@ export function TestIssuanceDrawer({
   back,
   onBackChange,
   onResetBack,
+  onIssue,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
@@ -37,7 +39,19 @@ export function TestIssuanceDrawer({
   readonly back: BackOfCardCredentialData;
   readonly onBackChange: (back: BackOfCardCredentialData) => void;
   readonly onResetBack: () => void;
+  /** Builds a share URL for the current design + test data. Omit to hide "Issue". */
+  readonly onIssue?: () => Promise<string>;
 }) {
+  const [issued, setIssued] = useState<{ url: string } | { error: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const issue = async () => {
+    try {
+      setIssued({ url: await onIssue!() });
+      setCopied(false);
+    } catch (error) {
+      setIssued({ error: error instanceof Error ? error.message : 'Could not create the link' });
+    }
+  };
   const propertyCount = schemaPropertyCount(schema);
   const hasSchema = Boolean(schemaId && schema);
   const canGenerateSchema = panel === 'schema' && hasSchema && propertyCount > 0;
@@ -82,7 +96,37 @@ export function TestIssuanceDrawer({
                   Reset
                 </button>
               )}
+              {onIssue && (
+                <button
+                  type="button"
+                  className="dz-test-drawer-generate"
+                  onClick={() => void issue()}
+                  title="Create a shareable link to this test credential"
+                  data-testid="designer-test-issue"
+                >
+                  Issue
+                </button>
+              )}
             </div>
+            {issued && 'error' in issued ? <p className="dz-test-drawer-hint">{issued.error}</p> : null}
+            {issued && 'url' in issued ? (
+              <div className="dz-test-issue" data-testid="designer-test-issue-link">
+                <input readOnly value={issued.url} onFocus={(event) => event.currentTarget.select()} />
+                <div className="dz-test-issue-row">
+                  <button
+                    type="button"
+                    className="dz-test-drawer-generate"
+                    onClick={() => void navigator.clipboard?.writeText(issued.url).then(() => setCopied(true))}
+                  >
+                    {copied ? 'Copied' : 'Copy'}
+                  </button>
+                  <a className="dz-test-drawer-generate" href={issued.url} target="_blank" rel="noopener noreferrer">
+                    Open
+                  </a>
+                  <span className="dz-test-issue-size">{(issued.url.length / 1024).toFixed(1)} KB</span>
+                </div>
+              </div>
+            ) : null}
             <p className="dz-test-drawer-hint">
               {panel === 'schema'
                 ? 'Fill sample schema data to preview schema-bound fields.'

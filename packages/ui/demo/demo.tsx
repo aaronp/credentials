@@ -1,4 +1,4 @@
-import { createSchema, type Schema, verifySchema } from '@credentials/schemas';
+import { createSchema, type Schema, type SchemaId, verifySchema } from '@credentials/schemas';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -7,7 +7,10 @@ import {
   CredentialCard,
   CredentialDesigner,
   DESIGN_PREVIEW_HOLDER,
+  decodeDesign,
   designToPreviewCredential,
+  encodeDesign,
+  IssuedCredentialView,
   SchemaDetail,
   SchemaEditor,
   SchemaList,
@@ -40,11 +43,46 @@ async function loadSchemas(): Promise<Schema[]> {
   ]);
 }
 
-function loadDesign(): CredentialDesign {
+const DESIGN_PARAM = 'design';
+
+/** `?design=<encodeDesign output>` wins over localStorage, so a link opens the designer on that design. */
+async function loadDesign(): Promise<CredentialDesign> {
+  const fromUrl = new URLSearchParams(location.search).get(DESIGN_PARAM);
+  if (fromUrl) {
+    try {
+      return await decodeDesign(fromUrl);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not open the design in this link.');
+    }
+  }
   return (JSON.parse(localStorage.getItem(DESIGN_KEY) ?? 'null') as CredentialDesign | null) ?? blankDesign();
 }
 
-const initialSchemas = await loadSchemas();
+/** Keeps `?design=` in step with the editor; replaceState, so edits don't fill the back-button history. */
+let urlWrite = 0;
+async function writeDesignToUrl(design: CredentialDesign): Promise<void> {
+  const mine = ++urlWrite;
+  const encoded = await encodeDesign(design);
+  if (mine !== urlWrite) return; // a newer edit already won
+  const url = new URL(location.href);
+  url.searchParams.set(DESIGN_PARAM, encoded);
+  try {
+    history.replaceState(null, '', url);
+  } catch {
+    // ponytail: URL too long (e.g. an uploaded photo) — the URL keeps the last design that fit.
+  }
+}
+
+const initialDesign = await loadDesign();
+const linkedSchema = initialDesign.schemaId && initialDesign.schema
+  ? { id: initialDesign.schemaId as SchemaId, schema: initialDesign.schema }
+  : null;
+const storedSchemas = await loadSchemas();
+// A linked design brings its schema; add it to the library if it hashes to its id.
+const initialSchemas =
+  linkedSchema && !storedSchemas.some((entry) => entry.id === linkedSchema.id) && (await verifySchema(linkedSchema))
+    ? [...storedSchemas, linkedSchema]
+    : storedSchemas;
 
 type SchemaScreen =
   | { readonly kind: 'list' }
@@ -56,14 +94,17 @@ type Tab = 'designer' | 'schemas' | 'card' | 'json';
 
 function Demo() {
   const [schemas, setSchemas] = useState<Schema[]>(initialSchemas);
-  const [design, setDesign] = useState<CredentialDesign>(loadDesign);
+  const [design, setDesign] = useState<CredentialDesign>(initialDesign);
   const [designerKey, setDesignerKey] = useState(0);
   const [tab, setTab] = useState<Tab>('designer');
   const [screen, setScreen] = useState<SchemaScreen>({ kind: 'list' });
   const [flipped, setFlipped] = useState(false);
 
   useEffect(() => localStorage.setItem(SCHEMAS_KEY, JSON.stringify(schemas)), [schemas]);
-  useEffect(() => localStorage.setItem(DESIGN_KEY, JSON.stringify(design)), [design]);
+  useEffect(() => {
+    localStorage.setItem(DESIGN_KEY, JSON.stringify(design));
+    void writeDesignToUrl(design);
+  }, [design]);
 
   const openSchema = (id: string) => {
     setScreen({ kind: 'detail', id });
@@ -151,6 +192,7 @@ function Demo() {
             setTab('schemas');
           }}
           onOpenSchema={openSchema}
+          shareUrl={shareUrl}
         />
       </div>
       {tab === 'schemas' && <div style={{ padding: '16px 0' }}>{renderSchemas()}</div>}
@@ -169,4 +211,17 @@ function Demo() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Demo />);
+// Share links carry the credential in the hash, so it never reaches a server.
+const SHARE_PREFIX = '#c=';
+const shareUrl = (encoded: string) => `${location.origin}${location.pathname}${SHARE_PREFIX}${encoded}`;
+const shared = location.hash.startsWith(SHARE_PREFIX) ? location.hash.slice(SHARE_PREFIX.length) : null;
+
+createRoot(document.getElementById('root')!).render(
+  shared ? (
+    <div className="credentials-wallet-root" style={{ minHeight: '100vh' }}>
+      <IssuedCredentialView encoded={shared} />
+    </div>
+  ) : (
+    <Demo />
+  ),
+);

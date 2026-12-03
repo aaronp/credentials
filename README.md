@@ -42,6 +42,13 @@ Field values bind to static text, schema data (`{ kind: 'schema', path }`) or is
 
 Components use Tailwind classes (shadcn tokens); see `packages/ui/demo/theme.css` for the theme the demo uses.
 
+## Links
+
+- **Design links:** `encodeDesign(design)` / `decodeDesign(text)`. The demo reads `?design=` on load (it wins over
+  localStorage) and keeps it updated as you edit, so the address bar is always a link to the current design.
+- **Issued links:** pass `shareUrl` to the designer to show "Issue" in the Test drawer; render the result with
+  `IssuedCredentialView`. The demo uses `#c=`. These are unsigned and shown as unverified.
+
 ## Schema screens
 
 `SchemaList`, `SchemaDetail` and `SchemaEditor` are props/callback components; the host stores schemas.

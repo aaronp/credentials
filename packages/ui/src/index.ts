@@ -14,3 +14,12 @@ export { SchemaList, filterSchemas, schemaTitleOf } from './schema-form/SchemaLi
 export { SchemaDetail } from './schema-form/SchemaDetail.js';
 export { SchemaPropertiesView } from './schema-form/SchemaView.js';
 export { SchemaHeader } from './schema-form/SchemaHeader.js';
+export {
+  type IssuedCredential,
+  encodeIssuedCredential,
+  decodeIssuedCredential,
+  encodeDesign,
+  decodeDesign,
+} from './share/credential-link.js';
+export { IssuedCredentialView } from './share/IssuedCredentialView.js';
+export { issuedToCard } from './components/designer/designer-draft.js';
