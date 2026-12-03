@@ -1,6 +1,6 @@
 import type { Schema } from '@credentials/schemas';
 import { Plus } from 'lucide-react';
-import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BackOfCardCredentialData, CredentialDesign, CredentialField, CredentialStyle } from '../../types.js';
 import { isLiveArtwork, isPhotoArtwork } from '../../types.js';
 import type { ComboboxOption } from '../ui/combobox.js';
@@ -56,15 +56,39 @@ type Props = {
   readonly onChange: (design: CredentialDesign) => void;
   /** Schemas the user can bind the design to. */
   readonly schemas: readonly Schema[];
+  /** Shows a "+" next to the schema picker. To select the new schema, remount with it in `defaultValue`. */
+  readonly onCreateSchema?: () => void;
+  /** Makes the bound schema id clickable. */
+  readonly onOpenSchema?: (id: string) => void;
 };
+
+/**
+ * Height that fills the window from the element's top edge down, kept current on resize.
+ * ponytail: assumes nothing below the designer and that content above doesn't change height; add a ResizeObserver if it does.
+ */
+function useFillWindowHeight() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+  useLayoutEffect(() => {
+    const measure = () => {
+      const top = ref.current?.getBoundingClientRect().top ?? 0;
+      setHeight(Math.max(320, window.innerHeight - top));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  return { ref, height };
+}
 
 function schemaOption(schema: Schema): ComboboxOption {
   const title = typeof schema.schema.title === 'string' ? schema.schema.title : schema.id.slice(0, 18);
   return { value: schema.id, label: title, description: schema.schema.description };
 }
 
-export function CredentialsWalletDesigner({ defaultValue, onChange, schemas }: Props) {
+export function CredentialsWalletDesigner({ defaultValue, onChange, schemas, onCreateSchema, onOpenSchema }: Props) {
   const [initial] = useState(() => designToDesignerDraft(defaultValue));
+  const shell = useFillWindowHeight();
   const [draft, setDraft] = useState<DesignerDraft>(initial);
   const [flipped, setFlipped] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -294,7 +318,12 @@ export function CredentialsWalletDesigner({ defaultValue, onChange, schemas }: P
       ];
 
   return (
-    <div className="dz-shell dz-shell-page" data-testid="credentials-designer">
+    <div
+      ref={shell.ref}
+      className="dz-shell dz-shell-page"
+      style={shell.height ? { height: shell.height } : undefined}
+      data-testid="credentials-designer"
+    >
       <div className="dz-chrome-bar">
         <div className="dz-tabs" role="tablist" aria-label="Designer section">
           <button
@@ -370,10 +399,29 @@ export function CredentialsWalletDesigner({ defaultValue, onChange, schemas }: P
                           testId="designer-schema-combobox"
                         />
                       </div>
+                      {onCreateSchema ? (
+                        <button
+                          type="button"
+                          className="dz-schema-create-btn"
+                          aria-label="Create schema"
+                          title="Create schema"
+                          onClick={onCreateSchema}
+                          data-testid="designer-schema-create"
+                        >
+                          <Plus size={16} aria-hidden="true" />
+                        </button>
+                      ) : null}
                     </div>
                     {draft.schemaId ? (
                       <div className="dz-data-hint" data-testid="designer-schema-id">
-                        ID: <code>{draft.schemaId}</code>
+                        ID:{' '}
+                        {onOpenSchema ? (
+                          <button type="button" className="hover:underline" onClick={() => onOpenSchema(draft.schemaId!)}>
+                            <code>{draft.schemaId}</code>
+                          </button>
+                        ) : (
+                          <code>{draft.schemaId}</code>
+                        )}
                       </div>
                     ) : null}
                   </div>

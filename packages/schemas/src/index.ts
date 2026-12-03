@@ -12,7 +12,8 @@ export type JSONSchema = {
   readonly [key: string]: unknown;
 };
 
-export type Schema = { readonly id: SchemaId; readonly schema: JSONSchema };
+/** A stored schema. `previous` (the schema this one was edited from) is metadata, not part of the hash. */
+export type Schema = { readonly id: SchemaId; readonly schema: JSONSchema; readonly previous?: SchemaId };
 
 const ID_PREFIX = 'sha256:';
 
@@ -40,8 +41,9 @@ export async function schemaId(schema: JSONSchema): Promise<SchemaId> {
   return `${ID_PREFIX}${hex}` as SchemaId;
 }
 
-export async function createSchema(schema: JSONSchema): Promise<Schema> {
-  return { id: await schemaId(schema), schema };
+export async function createSchema(schema: JSONSchema, previous?: SchemaId): Promise<Schema> {
+  const id = await schemaId(schema);
+  return previous && previous !== id ? { id, schema, previous } : { id, schema };
 }
 
 /** True when `id` is the content hash of `schema` (use on anything loaded from outside). */

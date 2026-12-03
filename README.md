@@ -10,12 +10,15 @@ bun install
 bun test
 bun run typecheck
 bun run dev        # demo: packages/ui/demo
+bun run build      # static demo site -> packages/ui/dist
 ```
+
+Pushes to `main` publish the demo to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Using the designer
 
-The designer is uncontrolled and stores nothing; the host persists the design. Give it a bounded-height
-parent (e.g. a flex column with `min-height: 0`): its left panel and stage scroll independently within it.
+The designer is uncontrolled and stores nothing; the host persists the design. It sizes itself to fill the
+window below its top edge; its left panel and stage scroll independently.
 
 ```tsx
 import { createSchema } from '@credentials/schemas';
@@ -38,3 +41,13 @@ Field values bind to static text, schema data (`{ kind: 'schema', path }`) or is
 `revoked`, `status`, `schemaId`).
 
 Components use Tailwind classes (shadcn tokens); see `packages/ui/demo/theme.css` for the theme the demo uses.
+
+## Schema screens
+
+`SchemaList`, `SchemaDetail` and `SchemaEditor` are props/callback components; the host stores schemas.
+A schema's id is its content hash, so saving an edit creates a **new** schema whose `previous` is the old id
+(the old one stays, so designs bound to it keep working). `SchemaDetail` links previous/newer versions.
+
+Link the credential designer to them with `onCreateSchema()` and `onOpenSchema(id)`. After a schema is created
+from the designer, remount the designer (`key`) with `{ ...design, schemaId, schema }` to select it — see
+`packages/ui/demo/demo.tsx`, which also persists schemas and the design to localStorage.

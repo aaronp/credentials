@@ -2,11 +2,14 @@
   "name": "credentials",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "cd packages/ui && bun run dev",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "cd packages/ui && bun run build"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^20.7.0",

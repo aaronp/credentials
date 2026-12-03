@@ -1,4 +1,4 @@
-.PHONY: install dev test typecheck
+.PHONY: install dev build test typecheck
 
 install:
 	bun install
@@ -11,3 +11,6 @@ test:
 
 typecheck:
 	bunx tsc --noEmit
+
+build: install
+	bun run build

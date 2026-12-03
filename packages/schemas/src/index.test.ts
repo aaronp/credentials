@@ -41,6 +41,21 @@ describe('schemas', () => {
     expect(await verifySchema(tampered)).toBe(false);
   });
 
+  test('createSchema links an edit to its previous version, outside the hash', async () => {
+    // setup: an original schema and an edited copy
+    const original = await createSchema(person);
+
+    // call our method under test
+    const edited = await createSchema({ ...person, title: 'Human' }, original.id);
+    const unchanged = await createSchema(person, original.id);
+
+    // edit points back; the link does not affect the id; a no-op edit has no self-link
+    expect(edited.previous).toBe(original.id);
+    expect(edited.id).toBe(await schemaId({ ...person, title: 'Human' }));
+    expect(await verifySchema(edited)).toBe(true);
+    expect(unchanged.previous).toBeUndefined();
+  });
+
   test('canonicalJson sorts keys and drops undefined', () => {
     // call our method under test / output is deterministic
     expect(canonicalJson({ b: 1, a: [2, { d: undefined, c: 'x' }] })).toBe('{"a":[2,{"c":"x"}],"b":1}');
