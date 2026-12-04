@@ -40,7 +40,11 @@ export function IssuedCredentialView({ encoded }: { readonly encoded: string }) 
   return (
     <div className="iv" data-testid="issued-credential-view">
       <p className="iv-banner">
-        Test credential — not signed or verified. Anyone can create a link like this.
+        Credential created with{' '}
+        <a href="https://aaronp.github.io/credentials" target="_blank" rel="noreferrer">
+          aaronp.github.io/credentials
+        </a>
+        .
         {loaded.schemaMatches === false ? ' Its schema does not match its schema id.' : ''}
       </p>
       <CredentialCard

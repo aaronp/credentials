@@ -1,5 +1,7 @@
 # credentials
 
+**[Create Credentials](https://aaronp.github.io/credentials)**
+
 Credential card designer and display, as React components. No identity system, storage or transport assumed.
 
 - `packages/schemas` — content-addressed JSON schemas: `id = "sha256:" + hex(sha256(canonical JSON))` (`$id` excluded).
