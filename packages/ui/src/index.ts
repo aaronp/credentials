@@ -20,6 +20,10 @@ export {
   decodeIssuedCredential,
   encodeDesign,
   decodeDesign,
+  type ShareView,
+  DEFAULT_SHARE_VIEW,
+  withShareView,
+  parseSharePayload,
 } from './share/credential-link.js';
 export { IssuedCredentialView } from './share/IssuedCredentialView.js';
 export { issuedToCard } from './components/designer/designer-draft.js';

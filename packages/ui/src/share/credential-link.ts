@@ -91,3 +91,26 @@ export async function encodeDesign(design: CredentialDesign): Promise<string> {
 export async function decodeDesign(encoded: string): Promise<CredentialDesign> {
   return safeDesign(await inflateJson(encoded));
 }
+
+/** How a share link presents its credential: with banner + controls, or the card alone; and how big. */
+export type ShareView = { readonly layout: 'framed' | 'card'; readonly size: 'fill' | 'large' | 'actual' };
+export const DEFAULT_SHARE_VIEW: ShareView = { layout: 'framed', size: 'large' };
+
+/** `<encoded>&layout=…&size=…` — base64url never contains `&`, so the options split off cleanly. */
+export function withShareView(encoded: string, view: ShareView): string {
+  return `${encoded}&layout=${view.layout}&size=${view.size}`;
+}
+
+/** Inverse of `withShareView`; a bare encoded credential (older links) gets the default view. */
+export function parseSharePayload(payload: string): { readonly encoded: string; readonly view: ShareView } {
+  const [encoded = '', ...rest] = payload.split('&');
+  const params = new URLSearchParams(rest.join('&'));
+  const size = params.get('size');
+  return {
+    encoded,
+    view: {
+      layout: params.get('layout') === 'card' ? 'card' : 'framed',
+      size: size === 'fill' || size === 'actual' ? size : DEFAULT_SHARE_VIEW.size,
+    },
+  };
+}

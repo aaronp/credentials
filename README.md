@@ -48,8 +48,10 @@ Components use Tailwind classes (shadcn tokens); see `packages/ui/demo/theme.css
 
 - **Design links:** `encodeDesign(design)` / `decodeDesign(text)`. The demo reads `?design=` on load (it wins over
   localStorage) and keeps it updated as you edit, so the address bar is always a link to the current design.
-- **Issued links:** pass `shareUrl` to the designer to show "Issue" in the Test drawer; render the result with
-  `IssuedCredentialView`. The demo uses `#c=`. These are unsigned and shown as unverified.
+- **Issued links:** pass `shareUrl` to the designer to show a "Share" button; render the result with
+  `IssuedCredentialView`. The demo uses `#c=`. The link can pick a layout (framed, or the card alone, centered) and
+  a size (fill, large, actual) via `&layout=…&size=…` after the encoded credential (`withShareView` /
+  `parseSharePayload`). These are unsigned and shown as unverified.
 
 ## Schema screens
 

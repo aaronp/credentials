@@ -3,7 +3,7 @@ import { type CSSProperties, useCallback, useEffect, useRef } from 'react';
 import type { FieldDesignerProps } from '../fields/FieldCanvas.js';
 import { CredentialFront } from '../templates/CredentialFront.js';
 import type { CardPhotoDesignerProps } from './artwork/CardPhotoLayer.js';
-import { CardBack } from './CardBack.js';
+import { CardBack, type CardBackSection } from './CardBack.js';
 
 export type CredentialFlipStyle = '3d' | 'slide';
 
@@ -23,6 +23,8 @@ type Props = {
   readonly photoDesigner?: CardPhotoDesignerProps;
   /** Called when the empty stage is clicked (clears field selection in the designer). */
   readonly onStagePointerDown?: () => void;
+  /** Designer: click a part of the back to edit it. */
+  readonly onEditBackSection?: (section: CardBackSection) => void;
 };
 
 type PendingTilt = {
@@ -44,6 +46,7 @@ export function CredentialCard({
   designer,
   photoDesigner,
   onStagePointerDown,
+  onEditBackSection,
 }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef(0);
@@ -133,7 +136,7 @@ export function CredentialCard({
       <div className="cc-tilt">
         <div className="cc-card">
           <CredentialFront cred={cred} holder={holder} designer={designer} photoDesigner={photoDesigner} />
-          {!frontOnly && <CardBack cred={cred} onExpand={onExpand} />}
+          {!frontOnly && <CardBack cred={cred} onExpand={onExpand} onEditSection={onEditBackSection} />}
         </div>
       </div>
     </div>

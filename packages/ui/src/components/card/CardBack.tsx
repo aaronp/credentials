@@ -5,9 +5,14 @@ import { CardBackSchemaForm } from './CardBackSchemaForm.js';
 import { fmtDate } from './credential-card-utils.js';
 import { StatusPill } from './StatusPill.js';
 
+/** The editable parts of the back, as named by `onEditSection`. */
+export type CardBackSection = 'description' | 'issuer' | 'holder' | 'data' | 'dates' | 'status';
+
 type Props = {
   readonly cred: WalletCredentialCard;
   readonly onExpand?: () => void;
+  /** Designer: makes each part of the back clickable, reporting which one was clicked. */
+  readonly onEditSection?: (section: CardBackSection) => void;
 };
 
 function entityLine(value: string | undefined): string | null {
@@ -35,7 +40,7 @@ function footerLink(key: string, label: string, url: string | null): ReactNode {
   );
 }
 
-export function CardBack({ cred, onExpand }: Props) {
+export function CardBack({ cred, onExpand, onEditSection }: Props) {
   const back = cred.back;
   const signature = back.signatures[0];
   const signaturePreview = signature?.signature?.trim();
@@ -45,17 +50,29 @@ export function CardBack({ cred, onExpand }: Props) {
   const qrUrl = credentialUrl ? hrefForStoredUrl(credentialUrl) : null;
 
   return (
-    <div className="cc-face cc-back">
+    // biome-ignore lint/a11y/noStaticElementInteractions: designer-only shortcut; the same data is editable in the Test drawer
+    <div
+      className="cc-face cc-back"
+      data-editable={onEditSection ? '1' : undefined}
+      onClick={
+        onEditSection
+          ? (event) => {
+              const section = (event.target as Element).closest('[data-back-edit]')?.getAttribute('data-back-edit');
+              if (section) onEditSection(section as CardBackSection);
+            }
+          : undefined
+      }
+    >
       <div className="cc-back-grid">
         <div className="cc-back-magstripe" />
         <div className="cc-back-cols">
           <div className="cc-back-main">
-            <div>
+            <div data-back-edit="description">
               <div className="cc-label">Description</div>
               <p className="cc-desc">{back.description}</p>
             </div>
             <div className="cc-back-row">
-              <div>
+              <div data-back-edit="issuer">
                 <div className="cc-label">Issued by</div>
                 {entityLine(back.issuer.name) && (
                   <div className="cc-back-val">
@@ -65,7 +82,7 @@ export function CardBack({ cred, onExpand }: Props) {
                 {entityLine(back.issuer.url) && <div className="cc-back-sub">{back.issuer.url}</div>}
                 {entityLine(back.issuer.email) && <div className="cc-back-sub">{back.issuer.email}</div>}
               </div>
-              <div>
+              <div data-back-edit="holder">
                 <div className="cc-label">Cardholder</div>
                 {entityLine(back.holder.name) && (
                   <div className="cc-back-val">
@@ -75,7 +92,9 @@ export function CardBack({ cred, onExpand }: Props) {
                 {holderId && <div className="cc-back-sub cc-mono">ID · {holderId}</div>}
               </div>
             </div>
-            <CardBackSchemaForm cred={cred} />
+            <div data-back-edit="data">
+              <CardBackSchemaForm cred={cred} />
+            </div>
             {signaturePreview && (
               <div>
                 {signature?.signatureAlgo && <div className="cc-label">Signature · {signature.signatureAlgo}</div>}
@@ -90,15 +109,15 @@ export function CardBack({ cred, onExpand }: Props) {
               </div>
             )}
             <div className="cc-back-side-meta">
-              <div>
+              <div data-back-edit="dates">
                 <div className="cc-label">Issued</div>
                 <div className="cc-back-val">{fmtDate(back.issueDate)}</div>
               </div>
-              <div>
+              <div data-back-edit="dates">
                 <div className="cc-label">{back.expiryDate ? 'Expires' : 'Term'}</div>
                 <div className="cc-back-val">{back.expiryDate ? fmtDate(back.expiryDate) : 'Lifetime'}</div>
               </div>
-              <div>
+              <div data-back-edit="status">
                 <div className="cc-label">Status</div>
                 <StatusPill status={back.status} />
               </div>
