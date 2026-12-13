@@ -13,6 +13,7 @@ import { PhotoArtworkOptionsPanel } from '../card/artwork/PhotoArtworkOptionsPan
 import { photoArtworkDefaultOptions } from '../card/artwork/photo-artwork-defaults.js';
 import { StaticArtworkOptionsPanel } from '../card/artwork/StaticArtworkOptionsPanel.js';
 import { isStaticArtwork, staticArtworkDefaultOptions } from '../card/artwork/static-artwork-defaults.js';
+import type { CardBackSection } from '../card/CardBack.js';
 import { CredentialCard } from '../card/CredentialCard.js';
 import { EFFECT_CATALOG, EFFECT_SCHEMAS, effectDefaults } from '../effects/effect-defaults.js';
 import {
@@ -48,6 +49,7 @@ import { ImageFxIconButton, imagePasteShortcutLabel } from './ImageFxIconButton.
 import { ImageUploadButton } from './ImageUploadButton.js';
 import { handleImagePasteEvent, PasteImageButton } from './PasteImageButton.js';
 import { PhotoCaptureModal } from './PhotoCaptureModal.js';
+import { ShareMenu } from './ShareMenu.js';
 import { TestIssuanceDrawer, type TestIssuancePanel } from './TestIssuanceDrawer.js';
 
 type Props = {
@@ -62,7 +64,7 @@ type Props = {
   /** Makes the bound schema id clickable. */
   readonly onOpenSchema?: (id: string) => void;
   /**
-   * Shows "Issue" in the Test drawer: maps an encoded test credential (see `encodeIssuedCredential`) to a
+   * Shows a "Share" button: maps an encoded test credential plus view options (see `withShareView`) to a
    * shareable URL that opens `IssuedCredentialView`.
    */
   readonly shareUrl?: (encoded: string) => string;
@@ -144,6 +146,20 @@ export function CredentialsWalletDesigner({
 
   const preview = draftToPreviewCredential(draft, testIssuanceData, testBackData);
   const previewHolder = designPreviewHolder(testBackData);
+
+  /** Clicking a part of the card's back opens the Test drawer at the matching input. */
+  const editBackSection = (section: CardBackSection) => {
+    setTestDrawerOpen(true);
+    setTestPanel(section === 'data' ? 'schema' : 'issuance');
+    // Click handlers commit synchronously, so the drawer's inputs exist by the next frame.
+    requestAnimationFrame(() => {
+      const drawer = shell.ref.current?.querySelector('[data-testid="designer-test-issuance-drawer"]');
+      const scope = section === 'data' ? drawer : drawer?.querySelector(`[data-back-form="${section}"]`);
+      const input = scope?.querySelector<HTMLElement>('input, textarea, select');
+      input?.scrollIntoView({ block: 'center' });
+      input?.focus({ preventScroll: true });
+    });
+  };
   const fields = draft.fields;
   const dataSources = dataFieldSources(draft);
   const isDesignStage = stageMode === 'design';
@@ -376,6 +392,16 @@ export function CredentialsWalletDesigner({
             </button>
           ))}
         </div>
+        {shareUrl && (
+          <div className="dz-chrome-end">
+            <ShareMenu
+              shareUrl={shareUrl}
+              encode={() =>
+                encodeIssuedCredential({ design: draftToDesign(draft), data: testIssuanceData, back: testBackData })
+              }
+            />
+          </div>
+        )}
       </div>
 
       {isBadgeStyle && leftTab === 'layout' && badgeDoc ? (
@@ -904,6 +930,7 @@ export function CredentialsWalletDesigner({
                         }
                       : undefined
                   }
+                  onEditBackSection={isDesignStage && flipped ? editBackSection : undefined}
                   onStagePointerDown={
                     isDesignStage && !flipped
                       ? () => {
@@ -915,7 +942,9 @@ export function CredentialsWalletDesigner({
                 />
               </div>
               <div className="dz-preview-meta">
-                {isDesignStage
+                {isDesignStage && flipped
+                  ? 'Click any part of the back to edit its data.'
+                  : isDesignStage
                   ? staticPhotoActive
                     ? 'Click the photo to select and drag it, or click a field to edit its settings.'
                     : 'Click a field to select it, then drag to position it on the credential.'
@@ -935,18 +964,6 @@ export function CredentialsWalletDesigner({
               back={testBackData}
               onBackChange={setTestBackData}
               onResetBack={() => setTestBackData(previewBackFromDraft(draft))}
-              onIssue={
-                shareUrl
-                  ? async () =>
-                      shareUrl(
-                        await encodeIssuedCredential({
-                          design: draftToDesign(draft),
-                          data: testIssuanceData,
-                          back: testBackData,
-                        }),
-                      )
-                  : undefined
-              }
             />
           </div>
         </div>

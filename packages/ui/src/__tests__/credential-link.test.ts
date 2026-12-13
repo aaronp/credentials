@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { blankDesign } from '../components/designer/designer-draft.js';
-import { decodeDesign, decodeIssuedCredential, encodeDesign, encodeIssuedCredential } from '../share/credential-link.js';
+import {
+  decodeDesign,
+  decodeIssuedCredential,
+  encodeDesign,
+  encodeIssuedCredential,
+  parseSharePayload,
+  withShareView,
+} from '../share/credential-link.js';
 import type { BackOfCardCredentialData } from '../types.js';
 
 const back: BackOfCardCredentialData = {
@@ -76,5 +83,12 @@ describe('credential link', () => {
     // URL-safe; same design except the unsafe image
     expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(decoded).toEqual({ ...design, display: { ...design.display, styleImage: null } });
+  });
+
+  test('view options ride along after the encoded credential, and old links get the default', () => {
+    const view = { layout: 'card', size: 'fill' } as const;
+    expect(parseSharePayload(withShareView('abc_-1', view))).toEqual({ encoded: 'abc_-1', view });
+    expect(parseSharePayload('abc_-1')).toEqual({ encoded: 'abc_-1', view: { layout: 'framed', size: 'large' } });
+    expect(parseSharePayload('abc&layout=evil&size=huge').view).toEqual({ layout: 'framed', size: 'large' });
   });
 });

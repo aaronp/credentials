@@ -10,8 +10,7 @@ const BACK_STATUSES: readonly BackOfCardStatus[] = ['issued', 'expired', 'revoke
 function entityPatch<
   T extends { readonly name?: string; readonly id?: string; readonly url?: string; readonly email?: string },
 >(entity: T, key: keyof T, raw: string): T {
-  const next = raw.trim();
-  return { ...entity, [key]: next || undefined };
+  return { ...entity, [key]: raw.trim() ? raw : undefined }; // trimming here would eat spaces as you type
 }
 
 function Field({
@@ -55,7 +54,7 @@ export function TestIssuanceBackForm({ value, onChange }: Props) {
 
   return (
     <div className="dz-test-issuance-form">
-      <section className="dz-test-issuance-sec">
+      <section className="dz-test-issuance-sec" data-back-form="description">
         <div className="dz-test-issuance-sec-h">Description</div>
         <label className="dz-test-field">
           <span className="dz-test-field-l">Back of card</span>
@@ -68,7 +67,7 @@ export function TestIssuanceBackForm({ value, onChange }: Props) {
         </label>
       </section>
 
-      <section className="dz-test-issuance-sec">
+      <section className="dz-test-issuance-sec" data-back-form="issuer">
         <div className="dz-test-issuance-sec-h">Issuer</div>
         <Field
           label="Name"
@@ -93,7 +92,7 @@ export function TestIssuanceBackForm({ value, onChange }: Props) {
         />
       </section>
 
-      <section className="dz-test-issuance-sec">
+      <section className="dz-test-issuance-sec" data-back-form="holder">
         <div className="dz-test-issuance-sec-h">Holder</div>
         <Field
           label="Name"
@@ -118,16 +117,16 @@ export function TestIssuanceBackForm({ value, onChange }: Props) {
         />
       </section>
 
-      <section className="dz-test-issuance-sec">
+      <section className="dz-test-issuance-sec" data-back-form="dates">
         <div className="dz-test-issuance-sec-h">Dates &amp; status</div>
         <Field label="Issue date" type="date" value={value.issueDate} onChange={(v) => patch({ issueDate: v })} />
         <Field
           label="Expiry date"
           type="date"
           value={value.expiryDate ?? ''}
-          onChange={(v) => patch({ expiryDate: v.trim() || undefined })}
+          onChange={(v) => patch({ expiryDate: v.trim() ? v : undefined })}
         />
-        <label className="dz-test-field">
+        <label className="dz-test-field" data-back-form="status">
           <span className="dz-test-field-l">Status</span>
           <select
             className="dz-test-field-i"
@@ -148,24 +147,24 @@ export function TestIssuanceBackForm({ value, onChange }: Props) {
         <Field
           label="Schema ID"
           value={value.schemaId ?? ''}
-          onChange={(v) => patch({ schemaId: v.trim() || undefined })}
+          onChange={(v) => patch({ schemaId: v.trim() ? v : undefined })}
           mono
         />
         <Field
           label="Schema URL"
           value={value.schemaUrl ?? ''}
-          onChange={(v) => patch({ schemaUrl: v.trim() || undefined })}
+          onChange={(v) => patch({ schemaUrl: v.trim() ? v : undefined })}
         />
         <Field
           label="Credential ID"
           value={value.credentialId ?? ''}
-          onChange={(v) => patch({ credentialId: v.trim() || undefined })}
+          onChange={(v) => patch({ credentialId: v.trim() ? v : undefined })}
           mono
         />
         <Field
           label="Credential URL"
           value={value.credentialUrl ?? ''}
-          onChange={(v) => patch({ credentialUrl: v.trim() || undefined })}
+          onChange={(v) => patch({ credentialUrl: v.trim() ? v : undefined })}
         />
       </section>
 
@@ -174,12 +173,12 @@ export function TestIssuanceBackForm({ value, onChange }: Props) {
         <Field
           label="Algorithm"
           value={signature.signatureAlgo ?? ''}
-          onChange={(v) => patchSignature({ signatureAlgo: v.trim() || undefined })}
+          onChange={(v) => patchSignature({ signatureAlgo: v.trim() ? v : undefined })}
         />
         <Field
           label="Public key"
           value={signature.publicKey ?? ''}
-          onChange={(v) => patchSignature({ publicKey: v.trim() || undefined })}
+          onChange={(v) => patchSignature({ publicKey: v.trim() ? v : undefined })}
           mono
         />
         <label className="dz-test-field">
@@ -188,7 +187,7 @@ export function TestIssuanceBackForm({ value, onChange }: Props) {
             className="dz-test-field-i dz-test-field-mono dz-test-field-area"
             rows={3}
             value={signature.signature ?? ''}
-            onChange={(event) => patchSignature({ signature: event.target.value.trim() || undefined })}
+            onChange={(event) => patchSignature({ signature: event.target.value.trim() ? event.target.value : undefined })}
           />
         </label>
         <Field
@@ -196,7 +195,7 @@ export function TestIssuanceBackForm({ value, onChange }: Props) {
           value={signature.signer?.name ?? ''}
           onChange={(v) =>
             patchSignature({
-              signer: { ...signature.signer, name: v.trim() || undefined },
+              signer: { ...signature.signer, name: v.trim() ? v : undefined },
             })
           }
         />
